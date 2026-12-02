@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-This tool implements Stage 2 of the framework developed in the study "Urban-scale assessment of liquefaction-induced building damage using fragility-informed indices and machine learning". Developed at the Universidade do Minho in July 2026, the application supports the evaluation of surface liquefaction manifestations (SLMs) and liquefaction-induced building damage (LIBD). It utilizes supervised machine-learning models trained on harmonised post-earthquake observations from New Zealand, Italy, and Chile.
+This tool implements Stage 2 of the framework developed in the study "Fragility-informed continuous severity representation of surface liquefaction manifestations: LPI threshold recalibration and extension to building damage". Developed at the Universidade do Minho in July 2026, the application supports the evaluation of surface liquefaction manifestations (SLMs) and liquefaction-induced building damage (LIBD). It utilizes supervised machine-learning models trained on harmonised post-earthquake observations from New Zealand, Italy, and Chile.
 
 The main purpose of the tool is to provide a reproducible implementation of the trained machine-learning models and facilitate the application of the framework for urban-scale liquefaction-vulnerability screening. The predictions support the identification and prioritisation of sites potentially affected by moderate or severe surface manifestations and liquefaction-induced building damage.
 
@@ -18,7 +18,7 @@ The framework includes two CatBoost classification models:
     *   1: Moderate manifestation (Mo).
     *   2: Severe manifestation (S).
 *   **Predictors Used:** Earthquake magnitude (M), Peak ground acceleration (PGA), Groundwater-table depth (GWT), and Liquefaction potential index (LPI).
-*   **Data Background:** Developed using 13,328 harmonised observations and evaluated on a 20% hold-out test set.
+*   **Data Background:** Developed using 14,912 harmonised observations and evaluated on a 20% hold-out test set.
 
 ### Model 4: Liquefaction-Induced Building Damage (LIBD) Classification
 
@@ -27,7 +27,7 @@ The framework includes two CatBoost classification models:
     *   0: No damage. 
     *   1: Damage.
 *   **Predictors Used:** Earthquake magnitude (M), Peak ground acceleration (PGA), Groundwater-table depth (GWT), Liquefaction potential index (LPI), and Observed SLM severity class.
-*   **Data Background:** Developed using a smaller Italy–Chile subset containing 130 observations and evaluated on a 26-site hold-out test set.
+*   **Data Background:** Developed using a smaller Italy–Chile subset containing 132 observations and evaluated on a 26-site hold-out test set.
 *   **Usage Note:** Because Model 4 uses observed SLM severity as an input, its current implementation is primarily suitable for post-earthquake or conditional damage assessment. For prospective applications, the observed SLM input must be replaced with SLM probabilities or classifications obtained from Model 3 or another independently validated manifestation model.
 
 ## 3. File Structure & Application Usage
@@ -80,7 +80,7 @@ The framework features a user-friendly interface powered by Streamlit, designed 
 
 **Technical Review:** Dr. Shaghayegh Karimzadeh.
 
-**Project Supervision:** Prof. Paulo B. Lourenço & Dr. Nicola Chieffo.
+**Project Supervision:** Prof. Paulo B. Lourenço, Dr. Shaghayegh Karimzadeh, & Dr. Nicola Chieffo.
 
 **Institution:** Universidade do Minho.
 
