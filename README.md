@@ -2,104 +2,191 @@
 
 ## 1. Project Overview
 
-This tool implements Stage 2 of the framework developed in the study "Fragility-informed continuous severity representation of surface liquefaction manifestations: LPI threshold recalibration and extension to building damage". Developed at the Universidade do Minho in July 2026, the application supports the evaluation of surface liquefaction manifestations (SLMs) and liquefaction-induced building damage (LIBD). It utilizes supervised machine-learning models trained on harmonised post-earthquake observations from New Zealand, Italy, and Chile.
+LiSeM-Pro is a research-oriented application implementing the machine learning component of the framework developed in the study *“Fragility-informed continuous severity representation of surface liquefaction manifestations: LPI threshold recalibration and extension to building damage.”*
 
-The main purpose of the tool is to provide a reproducible implementation of the trained machine-learning models and facilitate the application of the framework for urban-scale liquefaction-vulnerability screening. The predictions support the identification and prioritisation of sites potentially affected by moderate or severe surface manifestations and liquefaction-induced building damage.
+Developed at the Universidade do Minho, the application supports the classification of surface liquefaction manifestations (SLM) and liquefaction-induced building damage (LIBD) using supervised machine learning models trained on harmonised post-earthquake observations from New Zealand, Italy and Chile.
+
+The application provides an accessible interface for applying pretrained CatBoost models to user-supplied datasets. Its purpose is to support exploratory liquefaction-vulnerability assessment, facilitate batch inference and provide access to the classification models developed in the research.
+
+The models are intended for research and preliminary screening applications. Their predictions should not be interpreted as site-specific engineering damage assessments or independently validated estimates of future building performance.
 
 ## 2. Features and Models
 
-The framework includes two CatBoost classification models:
-
 ### Model 3: Surface Liquefaction Manifestation (SLM) Classification
 
-*   **Target:** Predicts SLM severity.
-*   **Classification Classes:**
-    *   0: No or minor manifestation (N/Mi).
-    *   1: Moderate manifestation (Mo).
-    *   2: Severe manifestation (S).
-*   **Predictors Used:** Earthquake magnitude (M), Peak ground acceleration (PGA), Groundwater-table depth (GWT), and Liquefaction potential index (LPI).
-*   **Data Background:** Developed using 14,912 harmonised observations and evaluated on a 20% hold-out test set.
+**Target:** Three-class SLM severity classification.
+
+**Output classes:**
+
+- `0`: None or Minor manifestation (N/Mi).
+- `1`: Moderate manifestation (Mo).
+- `2`: Severe manifestation (S).
+
+**Input predictors:** Earthquake magnitude (M), peak ground acceleration (PGA), groundwater-table (GWT) depth and liquefaction potential index (LPI).
+
+**Development dataset:** 14,903 harmonised observations from New Zealand, Italy and Chile.
+
+**Evaluation:** Model performance was assessed using a site-grouped 80/20 training–hold-out partition, with hyperparameter optimisation performed exclusively within the training data using grouped cross-validation.
+
+The hold-out dataset comprised 3,008 observations from 1,153 sites.
+
+**Reported hold-out performance:**
+
+- Overall accuracy: 0.796 (95% CI: 0.784–0.807).
+- Balanced accuracy: 0.686.
+- Macro-F1: 0.581.
+- Severe-class recall: 0.581.
+- Severe-class precision: 0.260.
+
+These results represent internal evaluation on held-out sites. They do not establish independent geographical transferability to earthquakes or geological settings outside the development data.
 
 ### Model 4: Liquefaction-Induced Building Damage (LIBD) Classification
 
-*   **Target:** Predicts binary building-damage occurrence.
-*   **Classification Classes:** 
-    *   0: No damage. 
-    *   1: Damage.
-*   **Predictors Used:** Earthquake magnitude (M), Peak ground acceleration (PGA), Groundwater-table depth (GWT), Liquefaction potential index (LPI), and Observed SLM severity class.
-*   **Data Background:** Developed using a smaller Italy–Chile subset containing 132 observations and evaluated on a 26-site hold-out test set.
-*   **Usage Note:** Because Model 4 uses observed SLM severity as an input, its current implementation is primarily suitable for post-earthquake or conditional damage assessment. For prospective applications, the observed SLM input must be replaced with SLM probabilities or classifications obtained from Model 3 or another independently validated manifestation model.
+**Target:** Binary classification of building-damage occurrence.
 
-## 3. File Structure & Application Usage
+**Output classes:**
 
-### Directory Map
+- `0`: No damage.
+- `1`: Damage.
 
-Based on the Streamlit implementation, the repository follows this structural hierarchy:
+**Input predictors:** Earthquake magnitude (M), PGA, GWT depth, LPI and field-observed SLM severity class.
+
+**Development dataset:** 123 observations from Italy and Chile, comprising 55 No-damage and 68 Damage cases.
+
+**Evaluation:** Five-fold nested cross-validation with repeated inner validation for hyperparameter optimisation. The outer validation strategy grouped Italian observations sharing the same municipality/locality-level damage-label source, while Chilean observations were treated as individual sites.
+
+**Reported nested cross-validation performance:**
+
+- Mean overall accuracy: 0.919 (SD = 0.059).
+- Mean Macro-F1: 0.915 (SD = 0.063).
+- Mean weighted F1: 0.916 (SD = 0.061).
+
+These results are conditional on the availability of field-observed SLM severity and should be interpreted in the context of the limited dataset and the differences in the spatial resolution of damage labels.
+
+### Prospective Application
+
+Model 4 was developed and evaluated using field-observed SLM severity. Where observed manifestations are unavailable, the SLM class predicted by Model 3 may be supplied as an alternative input for exploratory prospective applications.
+
+This constitutes a sequential Model 3–Model 4 implementation. **The reported validation performance of Model 4 does not establish the performance of this sequential configuration**, which has not been independently evaluated.
+
+Model 4 expects an SLM severity-class input. A complete probability vector from Model 3 should not be supplied directly unless an appropriate probabilistic interface is developed and validated.
+
+## 3. Data Provenance and Model Limitations
+
+### Geotechnical Data
+
+The development datasets combine observations from regions with different data-collection procedures and geotechnical information.
+
+For New Zealand, LPI values were calculated from available CPT profiles using the Boulanger and Idriss (2016) liquefaction-triggering procedure. The Italian dataset included reported LPI values.
+
+For Chile, site-specific LPI values were unavailable and were estimated using the published global geospatial surrogate model developed by Sanger et al. (2025). The spatially varying parameters were extracted from the corresponding GeoTIFF maps, and LPI was calculated using the authors' formulation based on magnitude-scaled PGA.
+
+Valid estimates were obtained for 78 of the original 87 Chilean observations. Nine sites were excluded because the required geospatial model parameters were unavailable.
+
+These estimates were not derived from site-specific CPT profiles and introduce additional model-based uncertainty. Field-observed SLM severity was not used as an input to the Chilean LPI estimation procedure.
+
+### Model 3 Limitations
+
+The development dataset is strongly imbalanced, with N/Mi observations substantially outnumbering Moderate and Severe manifestations. Although class-weighting strategies were incorporated during optimisation, the model retains limited precision for Severe manifestations.
+
+Consequently, a Severe prediction should not be interpreted as confirmation that severe surface manifestations will occur at a given location.
+
+### Model 4 Limitations
+
+Model 4 was developed using a relatively small dataset containing observations with different levels of spatial detail. Italian damage indicators were derived from municipality/locality-level information, whereas Chilean observations provided site-level indicators.
+
+This difference can affect the interpretation and transferability of the damage labels.
+
+Furthermore, the model's evaluation was performed using field-observed SLM severity. Its performance should not be assumed to apply to predictions based on SLM classes estimated by another model.
+
+### Regional Transferability
+
+The models were trained using harmonised observations from different earthquakes and geographical regions. Their predictive performance outside the represented seismic, geological and geotechnical conditions has not been independently established.
+
+Users should examine the compatibility of their input data with the development datasets before interpreting model outputs. Predictions under extrapolative conditions require particular caution and may necessitate additional validation or retraining.
+
+## 4. File Structure and Application Usage
+
+### Repository Structure
 
 ```text
-├── app.py                  # Main Streamlit web application script (LiSeM-Pro)
+LiSeM-Pro/
+├── app.py
 ├── src/
-│   └── predictor.py        # Contains the UniversalPredictor class for ML inference
-├── models/                 # Directory storing the pre-trained CatBoost model files
-└── requirements.txt        # Required Python dependencies (e.g., streamlit, pandas, xlsxwriter, catboost)
+│   └── predictor.py
+├── models/
+├── requirements.txt
+├── install_dependencies.bat
+└── README.md
 ```
+
+The application is implemented using Streamlit, and model inference is performed through the `UniversalPredictor` class.
 
 ### Installation
 
-Clone or fork the repository.
+Clone the repository:
 
-Install the required dependencies:
+```bash
+git clone https://github.com/magnades/LiSeM-Pro.git
+cd LiSeM-Pro
+```
 
-```Bash
+Install the required Python dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
 Run the application:
 
-```Bash
+```bash
 streamlit run app.py
 ```
 
-### Web Application (LiSeM-Pro) Workflow
+### Web Application Workflow
 
-The framework features a user-friendly interface powered by Streamlit, designed to process batch predictions seamlessly.
+1. **Model selection:** Select the desired classification model through the application sidebar (`geotechnical_classifier` or `structural_classifier`).
+2. **Input template:** Download the Excel template corresponding to the selected model.
+3. **Input preparation:** Populate the required predictor columns using the units, encodings and data formats specified by the template.
+4. **Batch prediction:** Upload the completed Excel file and run the inference procedure.
+5. **Results export:** Download the generated Excel file containing the input data, predicted classes, class labels and associated prediction probabilities.
 
-**Model Selection:** Use the sidebar configuration menu to select the desired classification model (geotechnical_classifier or structural_classifier).
+The output includes `Model_Prediction_Code`, `Model_Prediction_Label` and the class-probability variables generated by the application.
 
-**Download Model Template:** Click the "Download Excel Template" button. The app dynamically generates and downloads an empty .xlsx file formatted with the exact feature columns required by the chosen model.
+**Web application:** https://lisem-pro.streamlit.app/
 
-**Upload Data and Run Predictions:** Populate the downloaded template with your urban-scale screening data and upload it back into the application.
+## 5. Reproducibility and Model Versioning
 
-**Batch Processing & Export:** Click "Run Batch Predictions" to execute the machine-learning inference via the UniversalPredictor. Download a comprehensive results file (.xlsx) containing your original data alongside the Model_Prediction_Code, the structured Model_Prediction_Label, and the probability variables for each class (Prob_[Class]).
+LiSeM-Pro provides access to pretrained classification models and supports reproducible inference when the model files, application code, dependencies and input data are fixed.
 
-## 4. Credits & Attribution
+The ability to reproduce model training and the published evaluation metrics additionally requires access to the corresponding processed datasets, preprocessing procedures, training scripts, hyperparameter configurations, random seeds and validation partitions.
 
-**Developed and Implemented by:** Juan Carlos Pantoja (ML Modeling, Scripting, and Application Development).
+The numerical results described above correspond to the revised scientific methodology dated December 2026. Users should verify that the model files deployed through the application correspond to this methodology before comparing their outputs with the reported metrics.
 
-**Scientific Methodology:** Alejandro Cruz Escobar (Doctoral Researcher, Civil Engineering, Universidade do Minho).
+## 6. Credits and Attribution
 
-**Technical Review:** Dr. Shaghayegh Karimzadeh.
+**Machine learning implementation, scripting and application development:** Juan Carlos Pantoja.
 
-**Project Supervision:** Prof. Paulo B. Lourenço, Dr. Shaghayegh Karimzadeh, & Dr. Nicola Chieffo.
+**Scientific methodology:** Alejandro Cruz Escobar, Doctoral Researcher, Civil Engineering, Universidade do Minho.
 
-**Institution:** Universidade do Minho.
+**Technical review:** Dr. Shaghayegh Karimzadeh.
 
-## 5. Scientific Disclaimer & License
+**Research supervision:** Prof. Paulo B. Lourenço, Dr. Shaghayegh Karimzadeh and Dr. Nicola Chieffo.
 
-**Intended Use:** This software is a research-oriented demonstration tool and implementation of machine-learning models intended for urban-scale screening, methodological reproduction, and academic research applications. It is not intended for real-world engineering design, decision-making, or risk assessment. It should not be used as a substitute for site-specific geotechnical investigations, structural inspections, liquefaction-triggering analyses, or detailed engineering assessment. All engineering decisions remain the responsibility of qualified professionals.
+**Institution:** Universidade do Minho, Portugal.
 
-### Model Limitations & Validity
+## 7. Scientific Disclaimer
 
-**Domain Validity:** Predictions are valid only within the ranges of earthquake magnitude, peak ground acceleration, groundwater-table depth, LPI, SLM severity, and damage conditions represented in the development databases. Predictions outside the calibration and training domains should be interpreted with caution.
+LiSeM-Pro is a research-oriented application intended for academic investigation, exploratory classification and preliminary liquefaction-vulnerability screening.
 
-**Model 3 Uncertainty:** This model was developed from a highly imbalanced reconnaissance database dominated by "no or minor" SLM observations. Predicting rare moderate and severe manifestations remains subject to greater uncertainty.
+Its predictions are subject to limitations related to training-data representativeness, class imbalance, geotechnical uncertainty, damage-label resolution and regional transferability.
 
-**Model 4 Limitations:** Performance estimates are affected by a limited sample size and differences in the spatial resolution of damage labels. The reported performance on the 26-observation hold-out set should be interpreted as an internal evaluation rather than broad external validation.
+The application is not a substitute for site-specific geotechnical investigations, structural inspections, liquefaction-triggering analyses, detailed engineering assessments or professional engineering judgement.
 
-**Data Interdependence:** For the Chilean dataset, LPI values were estimated using field-observed SLM severity. The resulting LPI values are not statistically independent of the SLM target, which may produce optimistic performance estimates for Chilean observations in analyses involving SLM classificatio.
+The models and application are provided without guarantees of accuracy or suitability for any particular engineering purpose. Users remain responsible for evaluating the appropriateness of their inputs, interpreting the results and complying with applicable professional and regulatory requirements.
 
-**Regional Transferability:** The models were trained using harmonised datasets combining observations from different earthquakes, regions, and data-collection procedures. Their direct transfer to other regions or building stocks has not been independently demonstrated. Regional compatibility should be assessed before application, and retraining may be required when local data is available.
+## 8. License
 
-**Liability Waiver:** This application and its contents are provided "as is", without warranty of any kind, express or implied. The developers disclaim all liability for any direct, indirect, or consequential loss or damage arising from the use of this tool. By using this application, you acknowledge that no contractual, professional, or legal relationship is established between you and the authors, affiliated institutions, or contributors.
+The project currently declares a Creative Commons Attribution-NonCommercial 3.0 Unported licence.
 
-**License:** This work is licensed under a Creative Commons Attribution-NonCommercial 3.0 Unported License.
+The copyright holders should confirm the applicable licensing terms for the software source code, documentation and model files and provide the corresponding licence text in the repository. Any permissions for reuse or redistribution must be consistent with those terms.
